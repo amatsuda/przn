@@ -3,6 +3,7 @@
 require 'test_helper'
 require 'tempfile'
 require 'stringio'
+require 'timeout'
 
 class ControllerTest < Test::Unit::TestCase
   # Minimal stubs — Controller#reload only touches Presentation,
@@ -474,6 +475,25 @@ class ControllerTest < Test::Unit::TestCase
 
     test 'arrow keys are unaffected' do
       assert_equal :right, read_key("\e[C").first
+    end
+  end
+
+  sub_test_case 'run' do
+    class ScreenTerminal < FakeTerminal
+      def enter_alt_screen; end
+      def leave_alt_screen; end
+      def hide_cursor; end
+      def show_cursor; end
+      def enable_mouse; end
+      def raw; yield; end
+    end
+
+    test 'returns when stdin reaches end of input' do
+      stdin, $stdin = $stdin, StringIO.new('')
+      c = Przn::Controller.new(Przn::Parser.parse("# A\n"), ScreenTerminal.new, @renderer)
+      assert_nothing_raised { Timeout.timeout(5) { c.run } }
+    ensure
+      $stdin = stdin
     end
   end
 

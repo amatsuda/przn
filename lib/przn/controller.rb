@@ -70,7 +70,7 @@ module Przn
             render_current
           when 'r'
             reload
-          when 'q', "\x03"
+          when 'q', "\x03", :eof
             break
           end
         end
@@ -472,9 +472,12 @@ module Przn
       duration && Theme.parse_duration(duration).to_i.positive?
     end
 
+    # Returns :eof once stdin is at end of input, which is what a closed
+    # terminal leaves behind. `getc` returns nil at once from then on,
+    # so `run` has to stop reading instead of asking again.
     def read_key
       c = $stdin.getc
-      return nil unless c
+      return :eof unless c
 
       if c == "\e"
         seq = $stdin.read_nonblock(2)
