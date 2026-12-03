@@ -1716,6 +1716,7 @@ class RendererTest < Test::Unit::TestCase
         png?:            Przn::ImageUtil.method(:png?),
         image_size:      Przn::ImageUtil.method(:image_size),
         kitty_place:     Przn::ImageUtil.method(:kitty_place),
+        kitty_upload_png: Przn::ImageUtil.method(:kitty_upload_png),
       }
       Przn::ImageUtil.define_singleton_method(:kitty_terminal?) { true }
       Przn::ImageUtil.define_singleton_method(:png?) { |_p| true }
@@ -2771,6 +2772,33 @@ class RendererTest < Test::Unit::TestCase
 
     def writes_text(term)
       term.ops.select { |op, *| op == :write }.map { |_, s| s.to_s }.join
+    end
+
+    # A hidden block renders into a NullTerm, which swallows its upload.
+    # The reveal must transmit the image, not only place it.
+    test 'a flow image hidden at first is transmitted when it is revealed' do
+      term = StepFakeTerm.new(w: 80, h: 30)
+      r = Przn::Renderer.new(term, base_dir: File.expand_path('../sample', __dir__))
+      slide = Przn::Parser.parse("# A\n\n<wait/>\n\n![](ruby.png)\n").slides[0]
+      r.render(slide, current: 0, total: 1, step: 0)
+      refute_match(/\e_Ga=[tp]/, writes_text(term), 'nothing is transmitted or placed while hidden')
+
+      term.ops.clear
+      r.render(slide, current: 0, total: 1, step: 1)
+      assert_match(/\e_Ga=t,t=f,f=100,i=(\d+),q=2;.*\e_Ga=p,i=\1,/m, writes_text(term))
+    end
+
+    test 'a shape in a group hidden at first is transmitted when it is revealed' do
+      term = StepFakeTerm.new(w: 80, h: 30)
+      r = Przn::Renderer.new(term)
+      md = "# A\n\n<wait/>\n\n<group id=\"g\">\n<rect x=\"10\" y=\"10\" width=\"20\" height=\"6\" fill=\"tomato\"/>\n</group>\n"
+      slide = Przn::Parser.parse(md).slides[0]
+      r.render(slide, current: 0, total: 1, step: 0)
+      refute_match(/\e_Ga=[tp]/, writes_text(term), 'nothing is transmitted or placed while hidden')
+
+      term.ops.clear
+      r.render(slide, current: 0, total: 1, step: 1)
+      assert_match(/\e_Ga=t,t=d,f=100,i=(\d+),q=2;.*\e_Ga=p,i=\1,/m, writes_text(term))
     end
 
     test 'step_count = 1 when the slide has no `<wait/>`' do
