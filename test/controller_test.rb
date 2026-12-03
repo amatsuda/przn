@@ -495,6 +495,14 @@ class ControllerTest < Test::Unit::TestCase
     ensure
       $stdin = stdin
     end
+
+    test 'returns when the input ends right after an escape byte' do
+      stdin, $stdin = $stdin, StringIO.new("\e")
+      c = Przn::Controller.new(Przn::Parser.parse("# A\n"), ScreenTerminal.new, @renderer)
+      assert_nothing_raised { Timeout.timeout(5) { c.run } }
+    ensure
+      $stdin = stdin
+    end
   end
 
   sub_test_case 'handle_mouse' do

@@ -496,6 +496,10 @@ module Przn
       end
     rescue IO::WaitReadable
       :escape
+    rescue EOFError
+      # The input ended right after an escape byte: `read_nonblock`
+      # reports that as EOFError, not nil.
+      :eof
     end
 
     # SGR mouse report (`Terminal#enable_mouse`), the `ESC [ <` already
