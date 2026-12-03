@@ -2628,13 +2628,18 @@ module Przn
     # Upload a PNG to the Kitty terminal once and return the assigned image
     # id. Subsequent renders of the same file (same mtime) reuse the id and
     # only emit a small placement command, skipping the file-transfer cost.
+    #
+    # A hidden block or list item renders into a NullTerm, which swallows
+    # the upload. That one isn't recorded: the terminal never got the
+    # image, and the later reveal has to send it.
     def ensure_kitty_uploaded(path)
       key = [path, image_mtime(path)]
       return @kitty_uploads[key] if @kitty_uploads.key?(key)
 
       image_id = @kitty_uploads.size + 1
       @terminal.write ImageUtil.kitty_upload_png(path, image_id: image_id)
-      @kitty_uploads[key] = image_id
+      @kitty_uploads[key] = image_id unless @terminal.is_a?(NullTerm)
+      image_id
     end
 
     # Upload any inline image bytes (currently used by shape SVGs) once
@@ -2648,7 +2653,8 @@ module Przn
 
       image_id = @kitty_uploads.size + 1
       @terminal.write ImageUtil.kitty_upload_inline(bytes, image_id: image_id)
-      @kitty_uploads[key] = image_id
+      @kitty_uploads[key] = image_id unless @terminal.is_a?(NullTerm)
+      image_id
     end
 
     def content_left(width)
@@ -2799,11 +2805,6 @@ module Przn
     # smaller than the body scale: whole rows by moving the anchor cell,
     # the leftover half row by a pixel offset.
     def place_bullet_image(image, row, col, scale: body_scale)
-      # A hidden list item renders into a NullTerm. Uploading there would
-      # record the image as sent while the bytes went nowhere, and the
-      # item's later reveal would place an image the terminal never got.
-      return if @terminal.is_a?(NullTerm)
-
       image_id = ensure_kitty_uploaded(image[:path])
       _, cell_h = @terminal.cell_pixel_size
       top = [(scale - image[:rows]) * cell_h / 2, 0].max

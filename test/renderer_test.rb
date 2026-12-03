@@ -4077,6 +4077,22 @@ class RendererTest < Test::Unit::TestCase
       assert_equal 1, term.writes.scan("\e_Ga=p").size
     end
 
+    test 'an item hidden at first uploads the image when it is revealed' do
+      block = {type: :unordered_list, items: [{text: 'later', depth: 0, wait: true}]}
+      term = BulletFakeTerm.new
+      theme = Przn::Theme.new(colors: {}, font: {}, bullet: {text: '・', image: PNG}, background: {}, title: {})
+      r = Przn::Renderer.new(term, theme: theme)
+      r.instance_variable_set(:@block_step, {block => 0})
+      r.instance_variable_set(:@current_step, 0)
+      r.send(:render_unordered_list, block, 80, 5)
+      refute_includes term.writes, "\e_G"
+
+      r.instance_variable_set(:@current_step, 1)
+      r.send(:render_unordered_list, block, 80, 5)
+      assert_match(/\e_Ga=t,t=f,f=100,i=1,q=2;/, term.writes)
+      assert_match(/\e_Ga=p,i=1,/, term.writes)
+    end
+
     test 'the image is measured once per file version, not on every render' do
       term = BulletFakeTerm.new
       theme = Przn::Theme.new(colors: {}, font: {}, bullet: {text: '・', image: PNG}, background: {}, title: {})
