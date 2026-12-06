@@ -2923,15 +2923,40 @@ module Przn
     end
 
     # Draw `content` at half the paragraph's size against the top of the
-    # line. `w=` narrows the block to the columns the half-size glyphs need.
+    # line. `w=` narrows the block to the columns the half-size glyphs
+    # need. kitty takes `w=` up to 7, so a superscript wider than that
+    # goes out as several runs — the split the text sizing protocol
+    # prescribes for fixed-width text.
+    SUPERSCRIPT_MAX_UNITS = 7
+
     def superscript(content, para_scale, f: nil)
-      KittyText.sized(content, s: para_scale, w: superscript_units(content), n: 1, d: 2, v: 0, f: f)
+      superscript_chunks(content).map { |chunk|
+        KittyText.sized(chunk, s: para_scale, w: superscript_units(chunk), n: 1, d: 2, v: 0, f: f)
+      }.join
     end
 
-    # Width of a superscript in units of `para_scale` cells: half its
-    # display width, rounded up to whole units.
+    # Width of a superscript in units of `para_scale` cells: half the
+    # display width of each run, rounded up to whole units.
     def superscript_units(content)
-      (display_width(content) / 2.0).ceil
+      superscript_chunks(content).sum { |chunk| (display_width(chunk) / 2.0).ceil }
+    end
+
+    # Split on display width so each run fits SUPERSCRIPT_MAX_UNITS
+    # half-size cells and no wide glyph is cut in two.
+    def superscript_chunks(content)
+      max_cells = SUPERSCRIPT_MAX_UNITS * 2
+      chunks = [+'']
+      used = 0
+      content.each_char do |c|
+        w = display_width(c)
+        if used + w > max_cells && !chunks.last.empty?
+          chunks << +''
+          used = 0
+        end
+        chunks.last << c
+        used += w
+      end
+      chunks
     end
 
     # Cells a segment takes on its line.

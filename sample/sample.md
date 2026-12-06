@@ -6,7 +6,7 @@ A terminal presentation tool written in Ruby
 
 Every <color=cyan>`# h1`</color> starts a new slide.
 
-Below the heading you can write **bold**, *italic*, `inline code`, ~~strikethrough~~, and the usual markdown.
+Below the heading you can write **bold**, *italic*, `inline code`, ~~strikethrough~~, a superscript<sup>*1</sup>, and the usual markdown.
 
 # Lists
 

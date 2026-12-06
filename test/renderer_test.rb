@@ -717,6 +717,20 @@ class RendererTest < Test::Unit::TestCase
       assert_equal "\e]66;s=2;a\a\e]66;s=2:w=1:n=1:d=2:v=0;*1\a", out
     end
 
+    # kitty allows `w=` up to 7, so a superscript wider than 14 cells
+    # goes out as several runs of at most 7 scaled cells each.
+    test 'a long superscript is split into runs of at most seven scaled cells' do
+      r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30), theme: Przn::Theme.new(colors: {}, font: {}, bullet: {}, background: {}, title: {}))
+      out = r.send(:render_segments_scaled, [[:sup, 'abcdefghijklmnop']], 2)
+      assert_equal "\e]66;s=2:w=7:n=1:d=2:v=0;abcdefghijklmn\a\e]66;s=2:w=1:n=1:d=2:v=0;op\a", out
+    end
+
+    test 'a long superscript splits on display width, so a wide glyph is never cut' do
+      r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30), theme: Przn::Theme.new(colors: {}, font: {}, bullet: {}, background: {}, title: {}))
+      out = r.send(:render_segments_scaled, [[:sup, 'あいうえおかきく']], 2)
+      assert_equal "\e]66;s=2:w=7:n=1:d=2:v=0;あいうえおかき\a\e]66;s=2:w=1:n=1:d=2:v=0;く\a", out
+    end
+
     test 'a superscript takes half its display width, rounded up to whole units' do
       r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30))
       assert_equal 2, r.send(:segments_visible_cells, [[:sup, '*1']], 2)
