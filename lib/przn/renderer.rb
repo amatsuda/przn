@@ -2098,12 +2098,12 @@ module Przn
         @terminal.write bg_sgr
         @terminal.write default_fg_sgr unless default_fg_sgr.empty?
         @terminal.write "\e]7772;cell-alpha;0.35\a" if dim
-        @terminal.write KittyText.sized('  ', s: scale, f: face)
+        @terminal.write KittyText.sized('  ', s: scale, f: face, grid: true)
         fitted.each do |color, value|
           if color && !value.empty?
             code = color_code(color)
             @terminal.write code unless code.empty?
-            @terminal.write KittyText.sized(value, s: scale, f: face)
+            @terminal.write KittyText.sized(value, s: scale, f: face, grid: true)
             # Reset just the fg so the bg stays in effect, then reopen
             # the theme-default fg (if any) so the next uncolored token
             # picks it up instead of the terminal default.
@@ -2112,10 +2112,10 @@ module Przn
               @terminal.write default_fg_sgr unless default_fg_sgr.empty?
             end
           else
-            @terminal.write KittyText.sized(value, s: scale, f: face) unless value.empty?
+            @terminal.write KittyText.sized(value, s: scale, f: face, grid: true) unless value.empty?
           end
         end
-        @terminal.write KittyText.sized("#{' ' * pad_len}  ", s: scale, f: face)
+        @terminal.write KittyText.sized("#{' ' * pad_len}  ", s: scale, f: face, grid: true)
         @terminal.write "\e]7772;cell-alpha;1\a" if dim
         @terminal.write ANSI[:reset]
         row += scale
