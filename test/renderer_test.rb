@@ -3554,6 +3554,13 @@ class RendererTest < Test::Unit::TestCase
       refute(out.include?(':f='),          'no f= when neither code.family nor font.family is set')
     end
 
+    test 'lines with a family ask Echoes for cell-grid columns, so the background stays rectangular' do
+      out = render_with(code_theme(family: 'Menlo'), "x = 1\nあ = 2\n")
+      runs = out.scan(/\e\]7772;multicell;([^;]*);/).flatten
+      assert_not_empty runs
+      assert(runs.all? { |params| params.end_with?(':f=Menlo:grid=1') }, runs.inspect)
+    end
+
     test 'code.bg accepts CSS hex and emits a truecolor bg SGR' do
       out = render_with(code_theme(bg: '#1e1e2e'))
       # `#1e1e2e` → \e[48;2;30;30;46m
