@@ -711,6 +711,24 @@ class RendererTest < Test::Unit::TestCase
       assert_match(/s=5:n=2:d=5:v=3; small/,  writes)
     end
 
+    test 'a superscript is drawn at half size against the top of the line' do
+      r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30), theme: Przn::Theme.new(colors: {}, font: {}, bullet: {}, background: {}, title: {}))
+      out = r.send(:render_segments_scaled, [[:text, 'a'], [:sup, '*1']], 2)
+      assert_equal "\e]66;s=2;a\a\e]66;s=2:w=1:n=1:d=2:v=0;*1\a", out
+    end
+
+    test 'a superscript takes half its display width, rounded up to whole units' do
+      r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30))
+      assert_equal 2, r.send(:segments_visible_cells, [[:sup, '*1']], 2)
+      assert_equal 4, r.send(:segments_visible_cells, [[:sup, '*10']], 2)
+    end
+
+    test 'a superscript that does not fit moves to the next line whole' do
+      r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30))
+      lines = r.send(:wrap_segments, [[:text, 'abcd'], [:sup, '*1']], 4, 2)
+      assert_equal [[[:text, 'abcd']], [[:sup, '*1']]], lines
+    end
+
     test 'sized_in_line collapses to plain s= when seg_scale matches line_height' do
       r = Przn::Renderer.new(ParaFakeTerm.new(w: 80, h: 30))
       out = r.send(:sized_in_line, 'hi', seg_scale: 5, line_height: 5)

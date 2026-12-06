@@ -522,6 +522,14 @@ Visible text <note>(speaker note)</note>
 
 Rabbit-compatible kramdown form is also accepted: `{::note}(speaker note){:/note}`.
 
+### Superscript
+
+```markdown
+first time<sup>*1</sup> on the committee
+```
+
+The text is drawn at half the size of the line it is on, against the top of the line. Markup inside `<sup>` is not interpreted, so `*1` stays an asterisk. It needs the Kitty text sizing protocol's fractional scale (`n` / `d`) and vertical alignment (`v`); `--export prawn` uses Prawn's superscript style.
+
 ### Escaping `<`, `>`, `&`
 
 To show literal markup characters that would otherwise be interpreted as a tag, use HTML-style entity references:
@@ -532,7 +540,7 @@ To show literal markup characters that would otherwise be interpreted as a tag, 
 A &amp; B               renders as: A & B
 ```
 
-A bare `<` not followed by a recognized tag name renders literally as well, so most accidental `<` characters are fine. The entities are only needed when you'd otherwise hit one of the tag patterns (`<size=...>`, `<color=...>`, `<font ...>`, `<note>`, `<wait/>`, `<br>`, `<center>`, `<right>`, `<at ...>`, `<bg .../>`, `<img .../>`, shape tags like `<rect/>` / `<circle/>`, or `<!-- ... -->`).
+A bare `<` not followed by a recognized tag name renders literally as well, so most accidental `<` characters are fine. The entities are only needed when you'd otherwise hit one of the tag patterns (`<size=...>`, `<color=...>`, `<font ...>`, `<note>`, `<sup>`, `<wait/>`, `<br>`, `<center>`, `<right>`, `<at ...>`, `<bg .../>`, `<img .../>`, shape tags like `<rect/>` / `<circle/>`, or `<!-- ... -->`).
 
 ### Step builds — `<wait/>`
 

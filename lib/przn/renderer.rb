@@ -2723,6 +2723,7 @@ module Przn
         case type
         when :tag           then render_tag(content, segment[2])
         when :note          then "#{ANSI[:dim]}#{content}#{ANSI[:reset]}"
+        when :sup           then content
         when :bold          then "#{ANSI[:bold]}#{content}#{ANSI[:reset]}"
         when :italic        then "#{ANSI[:italic]}#{content}#{ANSI[:reset]}"
         when :strikethrough then "#{ANSI[:strikethrough]}#{content}#{ANSI[:reset]}"
@@ -2914,10 +2915,31 @@ module Przn
         when :italic        then "#{ANSI[:italic]}#{sized_in_line(content, seg_scale: para_scale, line_height: line_height, mixed_line: mixed, f: f, h: h)}#{ANSI[:reset]}#{body_open}"
         when :strikethrough then "#{ANSI[:strikethrough]}#{sized_in_line(content, seg_scale: para_scale, line_height: line_height, mixed_line: mixed, f: f, h: h)}#{ANSI[:reset]}#{body_open}"
         when :code          then "#{ANSI[:gray_bg]}#{sized_in_line(" #{content} ", seg_scale: para_scale, line_height: line_height, mixed_line: mixed, f: f, h: h)}#{ANSI[:reset]}#{body_open}"
+        when :sup           then superscript(content, para_scale, f: f)
         when :text          then sized_in_line(content, seg_scale: para_scale, line_height: line_height, mixed_line: mixed, f: f, h: h)
         end
       }.join
       body_open.empty? ? inner : "#{body_open}#{inner}#{ANSI[:reset]}"
+    end
+
+    # Draw `content` at half the paragraph's size against the top of the
+    # line. `w=` narrows the block to the columns the half-size glyphs need.
+    def superscript(content, para_scale, f: nil)
+      KittyText.sized(content, s: para_scale, w: superscript_units(content), n: 1, d: 2, v: 0, f: f)
+    end
+
+    # Width of a superscript in units of `para_scale` cells: half its
+    # display width, rounded up to whole units.
+    def superscript_units(content)
+      (display_width(content) / 2.0).ceil
+    end
+
+    # Cells a segment takes on its line.
+    def segment_cells(seg, para_scale)
+      content = seg[1] || ''
+      return superscript_units(content) * para_scale if seg[0] == :sup
+
+      display_width(content) * effective_seg_scale(seg, para_scale)
     end
 
     def render_inline_scaled(text, para_scale)
@@ -2952,11 +2974,18 @@ module Przn
         next if content.empty?
 
         seg_scale = effective_seg_scale(seg, para_scale)
-        seg_cells = display_width(content) * seg_scale
+        seg_cells = segment_cells(seg, para_scale)
 
         if used + seg_cells <= max_cells
           lines.last << seg
           used += seg_cells
+          next
+        end
+
+        # A superscript is one block, so it moves to the next line whole.
+        if seg[0] == :sup
+          lines << [seg]
+          used = seg_cells
           next
         end
 
@@ -2996,10 +3025,7 @@ module Przn
     end
 
     def segments_visible_cells(segments, para_scale)
-      segments.sum { |seg|
-        content = seg[1] || ''
-        display_width(content) * effective_seg_scale(seg, para_scale)
-      }
+      segments.sum { |seg| segment_cells(seg, para_scale) }
     end
 
     # Split `text` so the first piece fits within `max_width` cells, preferring
@@ -3067,10 +3093,7 @@ module Przn
     end
 
     def visible_width_scaled(text, default_scale)
-      Parser.parse_inline(text).sum { |segment|
-        content = segment[1] || ''
-        display_width(content) * effective_seg_scale(segment, default_scale)
-      }
+      Parser.parse_inline(text).sum { |segment| segment_cells(segment, default_scale) }
     end
 
     # Resolve a CSS-ish color value into an opening ANSI SGR escape.

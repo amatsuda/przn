@@ -409,6 +409,13 @@ class ParserTest < Test::Unit::TestCase
     end
   end
 
+  sub_test_case 'inline - <sup>' do
+    test 'parses <sup>text</sup> without reading markup inside it' do
+      result = Przn::Parser.parse_inline('first<sup>*1</sup> time')
+      assert_equal [[:text, 'first'], [:sup, '*1'], [:text, ' time']], result
+    end
+  end
+
   sub_test_case 'Rabbit: inline - {::note}' do
     test 'parses {::note}text{:/note}' do
       result = Przn::Parser.parse_inline('{::note}note text{:/note}')

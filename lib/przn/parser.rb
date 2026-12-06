@@ -614,6 +614,8 @@ module Przn
           push_with_breaks(segments, scanner[1]) { |chunk| [:note, chunk] }
         elsif scanner.scan(/\{::note\}(.*?)\{:\/note\}/)
           push_with_breaks(segments, scanner[1]) { |chunk| [:note, chunk] }
+        elsif scanner.scan(/<sup>(.*?)<\/sup>/)
+          push_with_breaks(segments, scanner[1]) { |chunk| [:sup, chunk] }
         elsif scanner.scan(/<wait\s*\/>/) || scanner.scan('{::wait/}')
           # skip wait markers in inline text
         elsif scanner.scan(/<br\s*\/?>/i)

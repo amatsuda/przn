@@ -666,6 +666,8 @@ module Przn
           {text: " #{content} ", size: default_pt * 0.85, color: @code_color}
         when :note
           {text: content, size: default_pt * 0.7, color: @dim_color}
+        when :sup
+          {text: content, size: default_pt, color: @fg_color, styles: [:superscript]}
         when :text
           {text: content, size: default_pt, color: @fg_color}
         else
